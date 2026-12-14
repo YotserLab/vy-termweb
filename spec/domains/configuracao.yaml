@@ -1,0 +1,122 @@
+domain: configuracao
+prefix: CFG
+summary: Persistência local, vault, sessões, grupos, macros, importação e exportação.
+entities:
+  Vault:
+  - kdf
+  - iteracoes
+  - salt
+  - verify
+  - hint
+  - estado
+  Session:
+  - id
+  - name
+  - type
+  - host
+  - port
+  - user
+  - password
+  - groupId
+  - jumpChain
+  - logging
+  SSHKey:
+  - id
+  - name
+  - content
+  - type
+  - createdAt
+  Macro:
+  - id
+  - name
+  - shortcut
+  - commands
+  - createdAt
+  SessionGroup:
+  - id
+  - name
+  - color
+  - defaults
+states:
+  Vault: inexistente -> bloqueado -> desbloqueado | redefinido
+  Macro: rascunho -> salvo -> executado | excluido
+permissions:
+  operador:
+  - gerenciar vault
+  - gerenciar sessões
+  - gerenciar chaves
+  - gerenciar macros
+  - importar/exportar
+rules:
+  CFG-R01: Sessões, chaves, macros, grupos, tema, fonte, idioma e token usam localStorage vy-termweb:* sem sincronização entre abas; a última escrita sobrescreve o valor inteiro.
+  CFG-R02: Vault deriva chave AES-GCM-256 por PBKDF2-SHA256 com 310000 iterações.
+  CFG-R03: 'Campo secreto criptografado usa prefixo enc:v1: e pode coexistir com plaintext legado.'
+  CFG-R04: Chave mestra do vault existe só em memória; bloquear a descarta sem apagar credenciais.
+  CFG-R05: 'Reset do vault apaga metadados e a UI remove campos enc: de sessões e chaves.'
+  CFG-R06: Após setup/unlock, senhas e chaves plaintext existentes são migradas para enc:v1:.
+  CFG-R07: Valores da sessão prevalecem sobre defaults do grupo; grupo só preenche campo vazio.
+  CFG-R08: Jump chain usa no máximo 5 sessões e para ao encontrar sessão ausente ou ciclo.
+  CFG-R09: Macro executa passos em ordem; delay inválido vira 1000 ms.
+  CFG-R10: Escapes \n, \r, \t, \b, \e, \xNN, \uNNNN e \\ em macros viram bytes antes do envio.
+  CFG-R11: Env exports e macro startup rodam uma vez após ready inicial, nunca em resume.
+  CFG-R12: Só nomes POSIX válidos viram exports; valores são citados com aspas simples.
+  CFG-R13: Exportação remove conteúdo das chaves privadas, mas inclui sessões com campos de senha armazenados.
+  CFG-R14: Importação aceita array/sessions; sem id/name ou id existente ignora; duplicados internos passam; JSON inválido alerta.
+  CFG-R15: Migração copia termweb:* para vy-termweb:* sem sobrescrever valores existentes.
+use_cases:
+  CFG-UC01:
+    priority: P2
+    story: Operador ativa o vault e salva credenciais
+    rules:
+    - CFG-R02
+    - CFG-R03
+    - CFG-R04
+    - CFG-R05
+    - CFG-R06
+    acceptance:
+    - Given no vault, when the operator sets a master password, then secrets are encrypted with AES-GCM using a PBKDF2 key of 310000 iterations
+    - 'Given plaintext secrets and an unlocked vault, when unlock or setup finishes, then those secrets are migrated to enc:v1:'
+    - Given a lost vault password, when the operator resets the vault, then metadata and encrypted secret fields are removed while sessions remain
+  CFG-UC02:
+    priority: P2
+    story: Operador usa defaults de grupo e jump chain
+    rules:
+    - CFG-R07
+    - CFG-R08
+    acceptance:
+    - Given a session with an empty user and a group default user, when the payload is built, then the group value fills the empty field
+    - Given a jump chain with a cycle, when the payload is built, then expansion stops before repeating a session
+  CFG-UC03:
+    priority: P3
+    story: Operador cria e executa macro de startup
+    rules:
+    - CFG-R09
+    - CFG-R10
+    - CFG-R11
+    - CFG-R12
+    acceptance:
+    - Given a startup macro with commands and delays, when the first terminal ready event happens, then commands run in order once
+    - Given the same session is resumed, when ssh-resumed arrives, then env exports and startup macro are not run again
+  CFG-UC04:
+    priority: P2
+    story: Operador exporta e importa sessões
+    rules:
+    - CFG-R13
+    - CFG-R14
+    acceptance:
+    - Given saved sessions and keys, when exporting, then private key contents are omitted and stored session password fields remain in the JSON
+    - Given an import file with invalid entries or existing ids, when importing, then those entries are ignored and invalid JSON shows an alert
+  CFG-UC05:
+    priority: P1
+    story: Operador mantém configurações e migra dados legados no navegador
+    rules:
+    - CFG-R01
+    - CFG-R15
+    acceptance:
+    - Given saved sessions and preferences, when the browser reloads, then vy-termweb localStorage values are read again
+    - Given legacy termweb keys and existing vy-termweb keys, when migration runs, then legacy values are copied without overwriting existing values
+edge_cases:
+- Operador perde a senha do vault -> CFG-R05
+- Vault bloqueado durante save de credencial -> CFG-R04, CFG-R06
+- Jump chain com ciclo -> CFG-R08
+- Exportação compartilhada com sessão em plaintext -> CFG-R13

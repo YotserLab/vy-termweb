@@ -1,0 +1,96 @@
+domain: rede
+prefix: NET
+summary: Scanner de rede local e ferramentas ping, portscan, traceroute e DNS.
+entities:
+  HostRede:
+  - ip
+  - hostname
+  - mac
+  - vendor
+  - latency
+  - openPorts
+  - deviceType
+  ScanRede:
+  - subnets
+  - gateway
+  - estado
+  ConsultaDNS:
+  - query
+  - type
+  - answers
+  - error
+states:
+  ScanRede: inativo -> varrendo -> concluido | erro
+  ConsultaDNS: pendente -> respondida | erro
+permissions:
+  operador:
+  - escanear
+  - pingar
+  - portscan
+  - traceroute
+  - consultar DNS
+  - abrir serviço
+rules:
+  NET-R01: Scan usa subnets IPv4 /24 únicas de interfaces não-loopback, testa hosts 1 a 254 e limita probes a 64 concorrentes.
+  NET-R02: Scan emite scan-start com subnets/gateway, scan-result por host e scan-done ao final.
+  NET-R03: Probe rápido testa 13 portas TCP com timeout 600 ms e usa ping como fallback.
+  NET-R04: Host sem porta aberta e sem resposta ping é omitido dos resultados.
+  NET-R05: Hostname vem do primeiro PTR reverso sem ponto final; self usa hostname do sistema se vazio.
+  NET-R06: MAC usa ip neigh no Linux com fallback arp -a; vendor usa prefixo OUI de 3 bytes.
+  NET-R07: 'Classificação deviceType é determinística: self, gateway, vendor/hostname e portas.'
+  NET-R08: Ping executa 4 probes, emite resultado por seq e resumo sent/received/min/avg/max.
+  NET-R09: Ping/traceroute aceitam host apenas com letras, dígitos, ponto, hífen, underline e dois-pontos.
+  NET-R10: Portscan aceita só IPv4 textual e limita a 256 portas válidas por execução.
+  NET-R11: Portscan sem lista usa deepScanPorts e cada probe TCP tem timeout de 800 ms.
+  NET-R12: Traceroute usa no máximo 15 hops e emite erro quando comando não está disponível.
+  NET-R13: DNS query vazia ou maior que 255 caracteres é ignorada sem resposta.
+  NET-R14: DNS de IPv4 faz PTR; demais consultas fazem A/AAAA via resolver do sistema.
+  NET-R15: Ação SSH/SFTP a partir do scan reutiliza sessão salva com mesmo host/porta/tipo; senão preenche modal.
+use_cases:
+  NET-UC01:
+    priority: P2
+    story: Operador escaneia a LAN
+    rules:
+    - NET-R01
+    - NET-R02
+    - NET-R03
+    - NET-R04
+    acceptance:
+    - Given non-loopback IPv4 interfaces, when a scan starts, then hosts 1 to 254 of each unique /24 prefix are probed with at most 64 concurrent probes
+    - Given a host with no open scanned port and no ping response, when probes finish, then that host is omitted from results
+  NET-UC02:
+    priority: P3
+    story: Operador identifica um dispositivo encontrado
+    rules:
+    - NET-R05
+    - NET-R06
+    - NET-R07
+    acceptance:
+    - Given a responding host, when scan-result is emitted, then hostname, MAC vendor and deterministic deviceType are included when available
+  NET-UC03:
+    priority: P2
+    story: Operador diagnostica um host
+    rules:
+    - NET-R08
+    - NET-R09
+    - NET-R10
+    - NET-R11
+    - NET-R12
+    - NET-R13
+    - NET-R14
+    acceptance:
+    - Given a valid host, when ping runs, then four probe results and a summary are emitted
+    - Given more than 256 requested ports, when portscan runs, then only the first 256 valid ports are probed
+    - Given an oversized DNS query, when net-dns is sent, then it is ignored without a response
+  NET-UC04:
+    priority: P2
+    story: Operador abre SSH ou SFTP a partir de porta descoberta
+    rules:
+    - NET-R15
+    acceptance:
+    - Given a saved session with the same host, port and type, when the operator chooses SSH or SFTP from the scan, then that session is reused; otherwise the modal is prefilled
+edge_cases:
+- Host inválido em ping/traceroute -> NET-R09
+- Mais de 256 portas solicitadas -> NET-R10
+- traceroute ausente no host -> NET-R12
+- Consulta DNS grande demais -> NET-R13

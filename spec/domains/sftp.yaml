@@ -1,0 +1,88 @@
+domain: sftp
+prefix: SFT
+summary: Operações de arquivos remotos e edição via SFTP.
+entities:
+  SessaoSFTP:
+  - sessionId
+  - client
+  - estado
+  EntradaRemota:
+  - path
+  - name
+  - type
+  - size
+  - mtime
+  ArquivoRemoto:
+  - path
+  - content
+  - size
+states:
+  SessaoSFTP: pendente -> pronta | falhou -> retomada
+  ArquivoRemoto: fechado -> aberto -> modificado -> salvo | erro
+permissions:
+  operador:
+  - listar
+  - baixar
+  - enviar
+  - renomear
+  - criar pasta
+  - excluir
+  - editar
+rules:
+  SFT-R01: SFTP inicia após SSH e emite sftp-ready ou sftp-error sem bloquear o terminal.
+  SFT-R02: Falha de init SFTP é retentada ao retomar sessão se não houver init pendente.
+  SFT-R03: sftp-ls sem path usa . e resolve o alvo via RealPath quando possível.
+  SFT-R04: Download lê o arquivo remoto inteiro em memória antes de emitir sftp-file-content.
+  SFT-R05: Upload sobrescreve o destino sem checar colisão; upload e escrita decodificam bytes/base64 e string inválida vira texto bruto.
+  SFT-R06: sftp-write rejeita path vazio e trunca ou cria arquivo remoto via Create.
+  SFT-R07: sftp-read recusa arquivo maior que 8 MiB quando stat informa tamanho.
+  SFT-R08: Delete usa RemoveDirectory para type dir, que falha se não estiver vazio, e Remove para demais tipos.
+  SFT-R09: mkdir e rename executam sem validação de colisão ou confirmação no backend.
+  SFT-R10: Erros SFTP são emitidos como sftp-error com prefixo da operação.
+  SFT-R11: Edição remota usa socket dedicado por sessão com resumeId editor-<sessionId>.
+  SFT-R12: Frontend envia conteúdo remoto em base64 porque binário em payload map não chega ao Go.
+  SFT-R13: Leitura e escrita remota do editor têm timeout de 30 s no frontend.
+  SFT-R14: Editor remoto rejeita conteúdo decodificado que contenha NUL como binário.
+  SFT-R15: Upload emite sftp-upload-success; delete/write/mkdir/rename emitem sftp-action-success com campos da operação.
+use_cases:
+  SFT-UC01:
+    priority: P1
+    story: Operador lista e baixa arquivo remoto
+    rules:
+    - SFT-R01
+    - SFT-R02
+    - SFT-R03
+    - SFT-R04
+    acceptance:
+    - Given an established SSH session, when SFTP initialization succeeds, then sftp-ready is emitted without blocking the terminal
+    - Given a remote file, when download is requested, then the backend reads it fully into memory and emits sftp-file-content
+  SFT-UC02:
+    priority: P1
+    story: Operador envia, renomeia ou apaga arquivo remoto
+    rules:
+    - SFT-R05
+    - SFT-R08
+    - SFT-R09
+    - SFT-R10
+    - SFT-R15
+    acceptance:
+    - Given an existing remote file with the same upload name, when upload is sent, then the destination is overwritten without a collision check
+    - Given a nonempty remote directory, when delete is requested, then RemoveDirectory fails and sftp-error is emitted
+  SFT-UC03:
+    priority: P2
+    story: Operador edita arquivo remoto
+    rules:
+    - SFT-R06
+    - SFT-R07
+    - SFT-R11
+    - SFT-R12
+    - SFT-R13
+    - SFT-R14
+    acceptance:
+    - Given a remote text file under 8 MiB, when it is opened in the editor, then a dedicated editor socket reads it within 30 seconds
+    - Given content containing NUL after base64 decoding, when it is opened, then the editor rejects it as binary
+edge_cases:
+- SFTP falha antes do primeiro transporte cair -> SFT-R02
+- Arquivo remoto maior que 8 MiB -> SFT-R07
+- Payload binário em mapa socket.io -> SFT-R12
+- Path vazio na escrita -> SFT-R06

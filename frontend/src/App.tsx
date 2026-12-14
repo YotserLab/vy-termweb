@@ -497,8 +497,8 @@ export default function App() {
     [sessions, handleOpenSession]
   );
 
-  // Encrypts a plaintext secret when the vault is enabled (prompts unlock if
-  // needed). enc: values pass through untouched.
+  // CFG-R03, CFG-R04: encrypts a plaintext secret when the vault is enabled
+  // (prompts unlock if needed). enc: values pass through untouched.
   const maybeEncrypt = async (v: string | undefined): Promise<string | undefined> => {
     if (!v || isEncryptedField(v) || !hasVault()) return v;
     if (!isUnlocked() && !(await ensureUnlocked())) {

@@ -1,0 +1,104 @@
+domain: interface
+prefix: UI
+summary: Shell visual, abas, rotas, i18n, clipboard, split e ferramentas auxiliares.
+entities:
+  Aba:
+  - id
+  - type
+  - title
+  - sessionId
+  - status
+  Rota:
+  - path
+  - tabType
+  - sessionId
+  Idioma:
+  - lang
+  - dicionario
+  - persistencia
+  LayoutSplit:
+  - mode
+  - splitTabId
+states:
+  Aba: existente -> ativa -> inativa | fechada
+  LayoutSplit: none -> vertical | horizontal -> none
+permissions:
+  operador:
+  - abrir abas
+  - navegar
+  - trocar idioma
+  - copiar/colar
+  - dividir tela
+  - usar ferramentas
+rules:
+  UI-R01: Rotas /, /files, /editor, /calc, /netscan, /sysinfo, /session/:id e /sftp/:id abrem abas.
+  UI-R02: Back/forward do navegador usa pushState/popstate sem dependência de router.
+  UI-R03: Aba home não pode ser fechada.
+  UI-R04: Abrir mesma sessão e tipo reutiliza aba; abas SSH e SFTP da mesma sessão coexistem.
+  UI-R05: Exclusões de arquivo/sessão/vault pedem confirmação; macros e grupos são excluídos sem confirmação.
+  UI-R06: Clique duplo/race ao abrir sessão é bloqueado por guarda temporária.
+  UI-R07: Histórico mantém as 10 sessões abertas mais recentes, sem duplicar id.
+  UI-R08: Ações Files criam nova aba; deep-link ou evento reutiliza a aba Files mais antiga.
+  UI-R09: Idiomas en/pt-BR/es usam navigator ou escolha salva; fallback é inglês e depois a chave.
+  UI-R10: Erros aparecem contextualmente; nem toda tela implementa loading, vazio, erro e sucesso uniformes.
+  UI-R11: Mudança de bootId limpa sessionStorage e recarrega uma vez para invalidar caches.
+  UI-R12: Split vertical/horizontal mostra outra aba e fechar split zera mode e splitTabId.
+  UI-R13: Multi-exec e paste enviam input aos terminais; copy/cut copiam a seleção ativa e falhas de clipboard são silenciosas.
+  UI-R14: 401 com token limpa credencial local, dispara auth-expired e retorna o painel à LockScreen.
+  UI-R15: Rota desconhecida não tem página 404 dedicada; applyRoute mantém a aba atual ou home.
+use_cases:
+  UI-UC01:
+    priority: P1
+    story: Operador abre um deep-link
+    rules:
+    - UI-R01
+    - UI-R02
+    - UI-R08
+    - UI-R15
+    acceptance:
+    - Given a deep link to /files, when the app loads, then the canonical or oldest Files tab is activated
+    - Given an unknown route, when the route is applied, then no dedicated 404 page appears and the current tab or home remains
+  UI-UC02:
+    priority: P1
+    story: Operador navega entre abas e evita duplicação
+    rules:
+    - UI-R03
+    - UI-R04
+    - UI-R05
+    - UI-R06
+    - UI-R07
+    acceptance:
+    - Given an open SSH tab for a session, when the same session and type are opened again, then the existing tab is activated instead of duplicated
+    - Given the home tab, when the operator tries to close it, then it remains open
+  UI-UC03:
+    priority: P2
+    story: Operador troca idioma
+    rules:
+    - UI-R09
+    acceptance:
+    - Given a saved language choice, when the app starts, then that dictionary is used; missing keys fall back to English and then to the key
+  UI-UC04:
+    priority: P2
+    story: Operador copia, cola e usa split view
+    rules:
+    - UI-R12
+    - UI-R13
+    acceptance:
+    - Given another tab selected in the split pane, when split mode is enabled, then that tab renders beside or below the main tab
+    - Given clipboard permission is denied, when copy or paste fails, then the failure is silent
+  UI-UC05:
+    priority: P1
+    story: Token expira durante o uso
+    rules:
+    - UI-R10
+    - UI-R11
+    - UI-R14
+    acceptance:
+    - Given an authenticated request receives 401, when the client had a token, then the token is cleared, auth-expired fires and LockScreen returns
+    - Given the server bootId changes, when status is refreshed, then sessionStorage is cleared and the app reloads once
+edge_cases:
+- Servidor reinicia com a mesma origem aberta -> UI-R11
+- Aba usada no split é fechada -> UI-R12
+- Clipboard sem permissão do navegador -> UI-R13
+- URL manual com rota inexistente -> UI-R15
+- Excluir macro ou grupo por engano -> UI-R05

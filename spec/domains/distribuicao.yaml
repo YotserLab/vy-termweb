@@ -1,0 +1,102 @@
+domain: distribuicao
+prefix: DIST
+summary: Builds, pacotes Debian/Flatpak, serviço systemd, desenvolvimento e release.
+entities:
+  BuildAlvo:
+  - goos
+  - goarch
+  - binary
+  - sha256
+  PacoteDeb:
+  - arch
+  - version
+  - revision
+  - service
+  - defaults
+  Flatpak:
+  - appId
+  - runtime
+  - finishArgs
+  - bundle
+  Release:
+  - tag
+  - assets
+  - estado
+states:
+  Release: commit -> tag -> build -> publicada | falha
+  PacoteDeb: buildado -> instalado -> habilitado | removido
+permissions:
+  operador:
+  - buildar
+  - empacotar
+  - instalar
+  - publicar release
+  - rodar dev
+rules:
+  DIST-R01: build-go.sh compila Linux/Darwin/Windows amd64+arm64 com CGO_ENABLED=0 e SHA256SUMS.
+  DIST-R02: Build sincroniza frontend/dist para backend/dist porque backend usa go:embed all:dist.
+  DIST-R03: build-deb.sh suporta amd64/arm64 e extrai versão de appVersion em backend/main.go.
+  DIST-R04: Pacote .deb instala binário, launcher, systemd unit e /etc/default/vy-termweb.
+  DIST-R05: Serviço inicia como root e launcher dropa para RUN_AS_USER via setpriv --init-groups.
+  DIST-R06: postinst preenche RUN_AS_USER com SUDO_USER ou uid 1000, chmod 600 e habilita serviço.
+  DIST-R07: /etc/default/vy-termweb pode conter senha plaintext e deve permanecer legível só por root.
+  DIST-R08: Flatpak usa app-id io.github.yotserlab.vytermweb e runtime org.freedesktop.Platform 25.08.
+  DIST-R09: Flatpak finish-args incluem network, filesystem host e org.freedesktop.Flatpak.
+  DIST-R10: Build Flatpak fonte usa extensões node20/golang e build-args --share=network.
+  DIST-R11: Release em tag v* compila binários/debs e reempacota linux-amd64 como Flatpak.
+  DIST-R12: Manifest repack instala binário pré-compilado sem compilar dentro do sandbox.
+  DIST-R13: build-flatpak.sh usa flatpak-builder ou fallback flatpak run org.flatpak.Builder.
+  DIST-R14: dev.sh roda backend em 32230 e Vite em 32231 com HMR dedicado em 32239.
+  DIST-R15: Release publica binários, SHA256SUMS, pacotes .deb e bundle Flatpak quando jobs passam.
+use_cases:
+  DIST-UC01:
+    priority: P2
+    story: Operador gera binários multiplataforma
+    rules:
+    - DIST-R01
+    - DIST-R02
+    acceptance:
+    - Given a frontend production build, when build-go.sh runs, then backend/dist is synchronized and six CGO-disabled binaries plus SHA256SUMS are produced
+  DIST-UC02:
+    priority: P3
+    story: Operador instala o serviço Debian
+    rules:
+    - DIST-R03
+    - DIST-R04
+    - DIST-R05
+    - DIST-R06
+    - DIST-R07
+    acceptance:
+    - Given a built deb, when it is installed, then the binary, launcher, systemd unit and protected /etc/default/vy-termweb are installed
+    - Given postinst runs with SUDO_USER or uid 1000 available, when installation completes, then RUN_AS_USER is written and the service is enabled
+  DIST-UC03:
+    priority: P3
+    story: Operador gera o Flatpak
+    rules:
+    - DIST-R08
+    - DIST-R09
+    - DIST-R10
+    - DIST-R12
+    - DIST-R13
+    acceptance:
+    - Given flatpak-builder or the fallback builder is available, when build-flatpak.sh runs, then a bundle using the documented host permissions is produced
+  DIST-UC04:
+    priority: P3
+    story: Operador publica uma release por tag
+    rules:
+    - DIST-R11
+    - DIST-R15
+    acceptance:
+    - Given a v* tag and successful build jobs, when the release workflow finishes, then binaries, checksums, debs and the Flatpak bundle are published
+  DIST-UC05:
+    priority: P2
+    story: Operador roda o ambiente de desenvolvimento com backend e HMR
+    rules:
+    - DIST-R14
+    acceptance:
+    - Given the repository dependencies are installed, when dev.sh runs, then the backend uses port 32230, Vite uses 32231 and HMR uses 32239
+edge_cases:
+- frontend/dist ausente antes do build -> DIST-R02
+- RUN_AS_USER vazio no postinst -> DIST-R06
+- corepack ou rede indisponível no build Flatpak -> DIST-R10
+- flatpak-builder ausente no host -> DIST-R13

@@ -1,0 +1,110 @@
+domain: arquivos
+prefix: ARQ
+summary: Gerenciador e editor de arquivos locais, thumbnails e operações de filesystem.
+entities:
+  EntradaLocal:
+  - path
+  - name
+  - type
+  - size
+  - mtime
+  - owner
+  - permissions
+  DocumentoEditor:
+  - path
+  - content
+  - mode
+  - origem
+  - estado
+  Thumbnail:
+  - path
+  - size
+  - cacheKey
+  - estado
+states:
+  DocumentoEditor: fechado -> aberto -> modificado -> salvo | erro
+  Thumbnail: ausente -> gerando -> cacheada | falha
+permissions:
+  operador:
+  - listar
+  - ler
+  - escrever
+  - enviar
+  - renomear
+  - copiar
+  - mover
+  - excluir
+  - ver mídia
+rules:
+  ARQ-R01: /api/local-fs sem path lista home e retorna diretórios antes de arquivos, ordenados por nome.
+  ARQ-R02: APIs locais resolvem caminhos com filepath.Abs e aceitam qualquer alvo dentro dos privilégios do processo.
+  ARQ-R03: /api/local-file só serve arquivo regular e usa attachment quando download=1.
+  ARQ-R04: Nomes novos de mkdir/rename/upload removem barras e espaços nas pontas; vazio retorna 400 e oldName não é sanitizado.
+  ARQ-R05: Excluir / ou home é recusado; demais exclusões usam remoção recursiva.
+  ARQ-R06: local-write grava texto 0644; local-upload exige base64 válido e grava bytes 0644.
+  ARQ-R07: File Manager filtra substring case-insensitive em nome/tipo e ordena colunas details sem paginar.
+  ARQ-R08: Cópia rejeita lista vazia/destino inválido; cria " - Copy"/" - Copy (n)" sem sobrescrever e erro deixa parciais.
+  ARQ-R09: Copiar ou mover pasta para dentro de si mesma retorna erro 400.
+  ARQ-R10: Movimentação rejeita lista vazia/destino inválido; destino existente retorna 409 e fontes anteriores permanecem movidas.
+  ARQ-R11: Payload JSON das APIs locais é limitado a 60 MiB pelo backend.
+  ARQ-R12: Thumbnails aceitam extensões imagem/vídeo/HEIC conhecidas; demais retornam 415.
+  ARQ-R13: Thumbnail limita tamanho entre 32 e 1024 px e cacheia JPEG por sha1 path/mtime/size em os.TempDir()/vy-termweb-thumbs.
+  ARQ-R14: ffmpeg gera thumbnails com até 4 processos concorrentes e timeout de 20 s.
+  ARQ-R15: Editor rejeita arquivo cujo texto contenha NUL como binário não editável.
+use_cases:
+  ARQ-UC01:
+    priority: P1
+    story: Operador navega e abre arquivo local
+    rules:
+    - ARQ-R01
+    - ARQ-R02
+    - ARQ-R03
+    - ARQ-R15
+    acceptance:
+    - Given a readable directory, when it is listed, then directories come before files and names are sorted case-insensitively
+    - Given a file containing NUL bytes, when it is opened in the editor, then it is rejected as binary
+  ARQ-UC02:
+    priority: P2
+    story: Operador copia, move ou exclui uma seleção local
+    rules:
+    - ARQ-R05
+    - ARQ-R08
+    - ARQ-R09
+    - ARQ-R10
+    acceptance:
+    - Given a destination name collision, when files are copied, then a " - Copy" variant is created without overwriting
+    - Given a move whose destination already exists, when the operation runs, then it returns 409 and later sources are not processed
+    - Given the target is root or home, when delete is requested, then the backend refuses the recursive removal
+  ARQ-UC03:
+    priority: P2
+    story: Operador envia ou grava arquivo local
+    rules:
+    - ARQ-R04
+    - ARQ-R06
+    - ARQ-R11
+    acceptance:
+    - Given a valid base64 upload, when it is sent, then the bytes are written with mode 0644
+    - Given invalid base64 or an empty cleaned name, when upload is sent, then the API responds 400
+  ARQ-UC04:
+    priority: P3
+    story: Operador vê thumbnails de mídia local
+    rules:
+    - ARQ-R12
+    - ARQ-R13
+    - ARQ-R14
+    acceptance:
+    - Given a supported image or video, when a thumbnail is requested twice without changes, then the second response uses the sha1 cache
+    - Given many thumbnail requests, when ffmpeg runs, then at most four processes run concurrently and each times out after 20 seconds
+  ARQ-UC05:
+    priority: P2
+    story: Operador filtra e ordena uma pasta
+    rules:
+    - ARQ-R01
+    - ARQ-R07
+    acceptance:
+    - Given a directory listing, when the operator types a filter, then names and type labels are matched case-insensitively without pagination
+edge_cases:
+- Exclusão acidental de / ou home -> ARQ-R05
+- Colisão de nome na cópia -> ARQ-R08
+- Colisão de nome na movimentação -> ARQ-R10
+- ffmpeg ausente ou lento -> ARQ-R14

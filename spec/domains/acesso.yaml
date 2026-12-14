@@ -1,0 +1,87 @@
+domain: acesso
+prefix: AUT
+summary: Autenticação e autorização do painel web.
+entities:
+  CredencialPainel:
+  - origem
+  - hash
+  - salt
+  - iteracoes
+  - caminho
+  - modo
+  TokenPainel:
+  - valor
+  - expira_em
+  - assinatura
+  TentativaLogin:
+  - ip
+  - instante
+states:
+  CredencialPainel: ausente -> configurada -> ativa | desabilitada
+  TokenPainel: emitido -> valido -> expirado | invalidado
+permissions:
+  operador:
+  - configurar senha
+  - entrar
+  - trocar senha
+  - usar painel
+rules:
+  AUT-R01: Toda rota /api/* e /socket.io/* exige token válido, exceto status/login/setup e assets GET/HEAD.
+  AUT-R02: Sem credencial, APIs/sockets fora de status/login/setup retornam 401 e o primeiro setup vence.
+  AUT-R03: Setup inicial exige senha com pelo menos 4 caracteres e responde 409 se credencial já existe.
+  AUT-R04: Senha local usa PBKDF2-SHA256 com 210000 iterações, sal de 16 bytes e auth.json em modo 0600.
+  AUT-R05: VY_MASTER_PASSWORD tem precedência e usa SHA-256 da senha como segredo de comparação.
+  AUT-R06: Token é HMAC stateless com expiração de 24 h, aceito em Bearer ou ?token= para mídia/download.
+  AUT-R07: Trocar a senha altera o segredo HMAC e invalida tokens emitidos antes da troca.
+  AUT-R08: Login errado registra falha, aguarda 400 ms e retorna 401.
+  AUT-R09: Dez falhas em cinco minutos por IP fazem login responder 429 antes de verificar senha.
+  AUT-R10: VY_AUTH_DISABLED truthy ou DIST_DIR desativa o gate, exceto quando VY_MASTER_PASSWORD existe.
+  AUT-R11: /api/auth/change exige senha atual correta e é proibido quando credencial veio de ambiente.
+  AUT-R12: O parâmetro token é removido da URL antes de escrever o access log HTTP.
+  AUT-R13: Não há endpoint nem ação de logout; cliente descarta token ao expirar ou receber 401.
+  AUT-R14: Renovação de token exige novo login; não há refresh token separado.
+  AUT-R15: Autenticação usa token Bearer em localStorage, sem cookies nem sessão server-side.
+use_cases:
+  AUT-UC01:
+    priority: P1
+    story: Operador configura a senha no primeiro acesso
+    rules:
+    - AUT-R02
+    - AUT-R03
+    - AUT-R04
+    - AUT-R06
+    acceptance:
+    - Given no configured credential, when the operator submits a password with at least 4 characters, then the PBKDF2 credential is stored and a token is returned
+    - Given an existing credential, when setup is submitted again, then the API responds 409
+  AUT-UC02:
+    priority: P1
+    story: Operador entra e usa API e sockets autenticados
+    rules:
+    - AUT-R01
+    - AUT-R05
+    - AUT-R06
+    - AUT-R08
+    - AUT-R09
+    - AUT-R10
+    - AUT-R12
+    - AUT-R13
+    - AUT-R14
+    - AUT-R15
+    acceptance:
+    - Given a configured credential, when the operator logs in with the correct password, then a stateless token valid for 24 hours is issued
+    - Given ten failed logins from one IP in five minutes, when another login is attempted, then the API responds 429 before checking the password
+    - Given an expired token, when the client calls an authenticated API, then the response is 401 and the client returns to the lock screen
+  AUT-UC03:
+    priority: P2
+    story: Operador troca a senha do painel
+    rules:
+    - AUT-R07
+    - AUT-R11
+    acceptance:
+    - Given a valid token, when the operator sends the correct current password and a valid new password, then previous tokens are invalidated and a fresh token is returned
+    - Given a credential from VY_MASTER_PASSWORD, when password change is attempted, then the API rejects it
+edge_cases:
+- Servidor recém-instalado acessado pela rede antes do setup -> AUT-R02
+- Token expirado ou senha trocada durante uso -> AUT-R06, AUT-R07
+- Vazamento de token em log de requisição -> AUT-R12
+- Necessidade de encerrar acesso antes de 24 h -> AUT-R13

@@ -55,3 +55,11 @@ cd backend && go vet . && go build .
 - Avoid mock data in UI; every control should do something real or be removed
 - `@google/genai` / `GEMINI_API_KEY` no longer used
 - Commit messages in conventional commit format
+
+## vy-spec protocol (mandatory)
+For a new app or large feature, DO NOT write code before the spec passes the gate.
+1. Read `../../../IDEs/skills/vy-spec/SKILL.md` and follow the flow (short interview -> YAML spec in `spec/` -> review).
+2. Gate: `python ../../../IDEs/skills/vy-spec/scripts/check.py check` must finish with OK. To plan: `check --plan`.
+3. When coding, cite the rule IDs (e.g. `ORD-R01`) in comments and test names.
+4. At the end: `python ../../../IDEs/skills/vy-spec/scripts/check.py trace --strict`. Behavior changed? Update the spec first.
+Small bugfixes and visual tweaks do not need a spec.

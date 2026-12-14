@@ -1,0 +1,70 @@
+size: L
+vision: Painel web local para administrador operar SSH/SFTP, shell, arquivos, rede e sistema em um binário Go.
+users:
+  operador: Administrador local autenticado que usa o painel
+scope:
+- autenticação de painel por senha mestra
+- terminais SSH e shell local com retomada
+- túneis SSH locais, remotos e SOCKS5
+- SFTP com operações de arquivo e edição remota
+- gerenciador e editor de arquivos locais
+- scanner de rede e ferramentas de diagnóstico
+- informações de hardware, sistema e status do servidor
+- vault local de credenciais, sessões, grupos e macros
+- interface com abas, rotas, i18n, split view e calculadora
+- build standalone, pacote Debian, Flatpak e release por tag
+out_of_scope:
+- contas multiusuário e papéis distintos
+- verificação de host key SSH no comportamento atual
+- protocolo FTP
+- X11 forwarding
+- sincronização em nuvem ou backend multi-dispositivo
+- upload local no mini painel lateral
+- arrastar e soltar para escolher split view
+- varredura de malware ou validação semântica de arquivos
+- API pública versionada ou documentação OpenAPI
+- tradução completa de todos os modais e ferramentas internas
+- tipos de sessão Telnet, RDP, VNC, FTP, Mosh e Browser declarados no modelo, mas sem implementação real
+- autenticação SSH via ssh-agent
+- responsividade mobile e conformidade formal WCAG
+- recuperação self-service da senha do painel
+- MFA ou tokens de API separados
+- backup ou retenção automática de dados locais
+domains:
+- acesso
+- sessoes
+- configuracao
+- arquivos
+- sftp
+- rede
+- sistema
+- interface
+- distribuicao
+non_functional:
+  NF01: Backend serve API, socket e SPA embutida em um único binário Go sem serviço externo obrigatório.
+  NF02: Listener HTTP usa 0.0.0.0 e porta PORT ou 32230 por padrão.
+  NF03: Socket.IO usa ping interval 10 s, ping timeout 30 s e payload HTTP máximo de 50 MiB.
+  NF04: Cliente socket tenta websocket primeiro e pode cair para polling.
+  NF05: Dependências Node e Go ficam fixadas em pnpm-lock.yaml e backend/go.sum.
+  NF06: Build alvo cobre Linux, macOS e Windows em amd64 e arm64.
+  NF07: Painel é single-user; operador autenticado recebe os privilégios do usuário do processo.
+  NF08: Respostas API JSON usam Cache-Control no-store; arquivos e thumbnails usam no-cache.
+  NF09: Verificação mínima usa lint, build frontend, go vet, go build e smoke tests socket relevantes.
+  NF10: Erros HTTP de API usam JSON com campo error e status 400/401/404/409/415/429/500 conforme rota.
+  NF11: Somente login tem rate limit próprio; esse limite não emite cabeçalhos informativos.
+  NF12: Logs operacionais são texto simples sem request id, métricas estruturadas ou tracing.
+  NF13: UI React renderiza texto como dado; backend não usa SQL nem interpola comandos de diagnóstico em shell.
+  NF14: Listagens locais e scans não paginam; limites de concorrência existem em scan e thumbnails.
+  NF15: IDs de sessões/macros/abas são strings locais baseadas em timestamp, sem significado de segurança.
+  NF16: Mudanças de dependência devem ser auditadas com osv-scanner e lockfiles atualizados consistentemente.
+assumptions:
+  A01: Spec retroativa descreve comportamento observado em código, git, HANDOFF e LOGWORK em 2026-12-07.
+  A02: Operador aceita o risco de um painel administrativo com acesso amplo ao host.
+  A03: Host key SSH sem verificação é comportamento legado conhecido, não endosso de segurança.
+open_questions: []
+discarded_packs:
+  audit: não há trilha de auditoria nem personas administrativas separadas
+  lgpd: não há cadastro nem tratamento de dados pessoais de terceiros
+  multi-tenant: painel single-user sem organizações ou tenants
+  notifications: não há e-mail, push, SMS ou central de avisos
+  payments: não há cobrança ou valor monetário

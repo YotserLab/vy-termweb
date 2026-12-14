@@ -1,0 +1,98 @@
+domain: sessoes
+prefix: SES
+summary: Conexões SSH, shell local, túneis e retomada de terminal.
+entities:
+  SessaoTerminal:
+  - resumeId
+  - host
+  - user
+  - cols
+  - rows
+  - scrollback
+  - estado
+  TunelSSH:
+  - type
+  - localPort
+  - remoteHost
+  - remotePort
+  HopSSH:
+  - sessionId
+  - host
+  - port
+  - user
+  - credencial
+states:
+  SessaoTerminal: conectando -> conectada | morta; conectada -> estacionada -> retomada | encerrada
+  TunelSSH: inativo -> escutando -> encerrado | erro
+permissions:
+  operador:
+  - conectar
+  - digitar
+  - redimensionar
+  - reconectar
+  - abrir túnel
+  - registrar log
+rules:
+  SES-R01: SSH usa senha e/ou chave privada; sem credencial a conexão falha antes do dial.
+  SES-R02: Porta padrão SSH é 22 e usuário padrão é root quando omitidos.
+  SES-R03: Host keys SSH não são verificadas; backend atual usa InsecureIgnoreHostKey.
+  SES-R04: Dial SSH tem timeout de 20 s e hops usam canal direct-tcpip sequencial.
+  SES-R05: Falha em qualquer hop emite ssh-error com índice do hop e marca a sessão como morta.
+  SES-R06: Keepalive OpenSSH roda a cada 30 s em todos os hops; falha emite ssh-close.
+  SES-R07: Terminal remoto usa PTY xterm-256color, padrão 80x24, com stderr unido ao stdout.
+  SES-R08: Shell local usa PTY Unix ou ConPTY Windows e inicia no home quando cwd é vazio.
+  SES-R09: resumeId estável retoma sessão estacionada sem nova autenticação; ssh-connect duplicado no socket é ignorado.
+  SES-R10: Sessão estacionada após disconnect expira e é destruída em 60 segundos.
+  SES-R11: Scrollback é limitado a 128 KiB e resume envia somente o delta após offset seen.
+  SES-R12: Sessão morta não é retomada; connect posterior com mesmo resumeId cria sessão nova.
+  SES-R13: Túneis -L e -D escutam somente em 127.0.0.1; -R usa o bind remoto informado.
+  SES-R14: SOCKS5 dinâmico aceita CONNECT sem autenticação para IPv4, domínio e IPv6.
+  SES-R15: Destruir sessão fecha PTY/SSH/SFTP/túneis/hops/log; logs clean/raw usam 0600 em ~/.vy-termweb/logs.
+use_cases:
+  SES-UC01:
+    priority: P1
+    story: Operador abre um terminal SSH
+    rules:
+    - SES-R01
+    - SES-R02
+    - SES-R03
+    - SES-R04
+    - SES-R05
+    - SES-R06
+    - SES-R07
+    acceptance:
+    - Given valid SSH credentials, when the operator connects, then the backend dials with a 20 second timeout and opens an xterm-256color PTY
+    - Given a failing intermediate hop, when the chain is dialed, then ssh-error identifies the hop and the session is marked dead
+  SES-UC02:
+    priority: P1
+    story: Cliente retoma uma sessão depois de queda de transporte
+    rules:
+    - SES-R09
+    - SES-R10
+    - SES-R11
+    - SES-R12
+    - SES-R15
+    acceptance:
+    - Given a parked live session, when the client reconnects with the same resumeId within 60 seconds, then only the missing scrollback delta is replayed
+    - Given a dead or expired session, when the same resumeId connects again, then a new session is created instead of resuming
+  SES-UC03:
+    priority: P2
+    story: Operador abre um túnel dinâmico SOCKS5
+    rules:
+    - SES-R13
+    - SES-R14
+    acceptance:
+    - Given a connected SSH session with a dynamic tunnel, when a SOCKS5 CONNECT arrives, then it is proxied through SSH without local authentication
+    - Given a local or dynamic tunnel, when its listener starts, then it binds only to 127.0.0.1
+  SES-UC04:
+    priority: P1
+    story: Operador abre um shell local
+    rules:
+    - SES-R08
+    acceptance:
+    - Given an empty cwd, when the operator opens a local shell, then it starts in the user home through a Unix PTY or Windows ConPTY
+edge_cases:
+- Credencial ausente antes de conectar -> SES-R01
+- Jump host intermediário falha -> SES-R05
+- Aba fecha sem transporte reconectar em 60 s -> SES-R10
+- Mesmo resumeId após processo remoto encerrar -> SES-R12

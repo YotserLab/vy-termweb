@@ -134,41 +134,41 @@ func classifyDevice(vendor, hostname string, ports map[int]bool, isGateway, isSe
 	has := func(p int) bool { return ports[p] }
 
 	switch {
-	case regexp.MustCompile(`ubiquiti|mikrotik|tp-link|netgear|cisco|router|edimax|asus`).MatchString(v):
+	case regexp.MustCompile(`ubiquiti|mikrotik|tp-link|netgear|cisco|router|edimax|asus`).MatchString(v): // NET-R07
 		return "router"
 	case regexp.MustCompile(`qemu|kvm|vmware|virtualbox|hyper-v|xensource|docker|proxmox`).MatchString(v):
 		return "vm"
 	case regexp.MustCompile(`esp|tuya|hue|kasa|nest|wyze|sonos|netatmo|withings`).MatchString(v):
 		return "iot"
-	case regexp.MustCompile(`samsung|lg electronics|sony`).MatchString(v) && !strings.Contains(v, "interactive") && !has(22):
+	case regexp.MustCompile(`samsung|lg electronics|sony`).MatchString(v) && !strings.Contains(v, "interactive") && !has(22): // NET-R07
 		return "tv"
-	case regexp.MustCompile(`playstation|sony interactive`).MatchString(v):
+	case regexp.MustCompile(`playstation|sony interactive`).MatchString(v): // NET-R07
 		return "console"
 	case regexp.MustCompile(`apple`).MatchString(v):
 		if regexp.MustCompile(`iphone|ipad`).MatchString(n) {
 			return "phone"
 		}
 		return "computer"
-	case regexp.MustCompile(`canon|epson|brother|printer|kodak|imaging`).MatchString(v):
+	case regexp.MustCompile(`canon|epson|brother|printer|kodak|imaging`).MatchString(v): // NET-R07
 		return "printer"
-	case regexp.MustCompile(`raspberry`).MatchString(v):
+	case regexp.MustCompile(`raspberry`).MatchString(v): // NET-R07
 		return "iot"
 	case regexp.MustCompile(`synology`).MatchString(v):
 		return "nas"
 	case regexp.MustCompile(`amazon`).MatchString(v):
 		return "iot"
-	case regexp.MustCompile(`google|xiaomi|huawei`).MatchString(v):
+	case regexp.MustCompile(`google|xiaomi|huawei`).MatchString(v): // NET-R07
 		if regexp.MustCompile(`phone|android|mi |redmi|poco`).MatchString(n) {
 			return "phone"
 		}
 		return "iot"
 	case regexp.MustCompile(`android|phone|iphone|ipad|galaxy`).MatchString(n):
 		return "phone"
-	case regexp.MustCompile(`tv|bravia|webos|roku|chromecast|fire`).MatchString(n):
+	case regexp.MustCompile(`tv|bravia|webos|roku|chromecast|fire`).MatchString(n): // NET-R07
 		return "tv"
 	case regexp.MustCompile(`printer|hp-|canon|epson|brother`).MatchString(n):
 		return "printer"
-	case regexp.MustCompile(`cam|camera|hikvision|dahua|reolink|amcrest`).MatchString(n):
+	case regexp.MustCompile(`cam|camera|hikvision|dahua|reolink|amcrest`).MatchString(n): // NET-R07
 		return "camera"
 	case has(3389):
 		return "computer"

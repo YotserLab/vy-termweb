@@ -1,0 +1,486 @@
+T01:
+  title: 'Baseline técnica existente: backend Go, SPA React, Socket.IO, PTY, persistência local e decisões de plataforma'
+  decisions:
+  - D01
+  - D02
+  - D03
+  - D04
+  - D05
+  - D06
+  - D07
+  - D08
+  - D09
+  - D10
+  - D11
+  - D12
+  files:
+  - backend/go.mod
+  - frontend/package.json
+  - backend/main.go
+  - frontend/src/App.tsx
+  status: done
+T02:
+  title: Operador configura a senha no primeiro acesso
+  story: AUT-UC01
+  rules:
+  - AUT-R02
+  - AUT-R03
+  - AUT-R04
+  - AUT-R06
+  depends_on:
+  - T01
+  files: &id001
+  - backend/auth.go
+  - frontend/src/lib/auth.ts
+  - frontend/src/components/LockScreen.tsx
+  status: done
+T03:
+  title: Operador entra e usa API e sockets autenticados
+  story: AUT-UC02
+  rules:
+  - AUT-R01
+  - AUT-R05
+  - AUT-R06
+  - AUT-R08
+  - AUT-R09
+  - AUT-R10
+  - AUT-R12
+  - AUT-R13
+  - AUT-R14
+  - AUT-R15
+  depends_on:
+  - T01
+  files: *id001
+  status: done
+T04:
+  title: Operador troca a senha do painel
+  story: AUT-UC03
+  rules:
+  - AUT-R07
+  - AUT-R11
+  depends_on:
+  - T01
+  files: *id001
+  status: done
+T05:
+  title: Operador abre um terminal SSH
+  story: SES-UC01
+  rules:
+  - SES-R01
+  - SES-R02
+  - SES-R03
+  - SES-R04
+  - SES-R05
+  - SES-R06
+  - SES-R07
+  depends_on:
+  - T01
+  files: &id002
+  - backend/ssh.go
+  - backend/pty_unix.go
+  - backend/session.go
+  - backend/logging.go
+  - frontend/src/components/TerminalView.tsx
+  - frontend/src/lib/session.ts
+  status: done
+T06:
+  title: Cliente retoma uma sessão depois de queda de transporte
+  story: SES-UC02
+  rules:
+  - SES-R09
+  - SES-R10
+  - SES-R11
+  - SES-R12
+  - SES-R15
+  depends_on:
+  - T01
+  files: *id002
+  status: done
+T07:
+  title: Operador abre um túnel dinâmico SOCKS5
+  story: SES-UC03
+  rules:
+  - SES-R13
+  - SES-R14
+  depends_on:
+  - T01
+  files: *id002
+  status: done
+T08:
+  title: Operador abre um shell local
+  story: SES-UC04
+  rules:
+  - SES-R08
+  depends_on:
+  - T01
+  files: *id002
+  status: done
+T09:
+  title: Operador ativa o vault e salva credenciais
+  story: CFG-UC01
+  rules:
+  - CFG-R02
+  - CFG-R03
+  - CFG-R04
+  - CFG-R05
+  - CFG-R06
+  depends_on:
+  - T01
+  files: &id003
+  - frontend/src/lib/vault.ts
+  - frontend/src/lib/session.ts
+  - frontend/src/App.tsx
+  - frontend/src/components/SessionModal.tsx
+  - frontend/src/components/MacroManagerModal.tsx
+  status: done
+T10:
+  title: Operador usa defaults de grupo e jump chain
+  story: CFG-UC02
+  rules:
+  - CFG-R07
+  - CFG-R08
+  depends_on:
+  - T01
+  files: *id003
+  status: done
+T11:
+  title: Operador cria e executa macro de startup
+  story: CFG-UC03
+  rules:
+  - CFG-R09
+  - CFG-R10
+  - CFG-R11
+  - CFG-R12
+  depends_on:
+  - T01
+  files: *id003
+  status: done
+T12:
+  title: Operador exporta e importa sessões
+  story: CFG-UC04
+  rules:
+  - CFG-R13
+  - CFG-R14
+  depends_on:
+  - T01
+  files: *id003
+  status: done
+T13:
+  title: Operador mantém configurações e migra dados legados no navegador
+  story: CFG-UC05
+  rules:
+  - CFG-R01
+  - CFG-R15
+  depends_on:
+  - T01
+  files: *id003
+  status: done
+T14:
+  title: Operador navega e abre arquivo local
+  story: ARQ-UC01
+  rules:
+  - ARQ-R01
+  - ARQ-R02
+  - ARQ-R03
+  - ARQ-R15
+  depends_on:
+  - T01
+  files: &id004
+  - backend/files.go
+  - frontend/src/components/Tools/FileManager.tsx
+  - frontend/src/components/Tools/TextEditor.tsx
+  status: done
+T15:
+  title: Operador copia, move ou exclui uma seleção local
+  story: ARQ-UC02
+  rules:
+  - ARQ-R05
+  - ARQ-R08
+  - ARQ-R09
+  - ARQ-R10
+  depends_on:
+  - T01
+  files: *id004
+  status: done
+T16:
+  title: Operador envia ou grava arquivo local
+  story: ARQ-UC03
+  rules:
+  - ARQ-R04
+  - ARQ-R06
+  - ARQ-R11
+  depends_on:
+  - T01
+  files: *id004
+  status: done
+T17:
+  title: Operador vê thumbnails de mídia local
+  story: ARQ-UC04
+  rules:
+  - ARQ-R12
+  - ARQ-R13
+  - ARQ-R14
+  depends_on:
+  - T01
+  files: *id004
+  status: done
+T18:
+  title: Operador filtra e ordena uma pasta
+  story: ARQ-UC05
+  rules:
+  - ARQ-R01
+  - ARQ-R07
+  depends_on:
+  - T01
+  files: *id004
+  status: done
+T19:
+  title: Operador lista e baixa arquivo remoto
+  story: SFT-UC01
+  rules:
+  - SFT-R01
+  - SFT-R02
+  - SFT-R03
+  - SFT-R04
+  depends_on:
+  - T01
+  files: &id005
+  - backend/sftp.go
+  - frontend/src/components/SFTPView.tsx
+  - frontend/src/lib/remoteFs.ts
+  - frontend/src/components/Tools/TextEditor.tsx
+  status: done
+T20:
+  title: Operador envia, renomeia ou apaga arquivo remoto
+  story: SFT-UC02
+  rules:
+  - SFT-R05
+  - SFT-R08
+  - SFT-R09
+  - SFT-R10
+  - SFT-R15
+  depends_on:
+  - T01
+  files: *id005
+  status: done
+T21:
+  title: Operador edita arquivo remoto
+  story: SFT-UC03
+  rules:
+  - SFT-R06
+  - SFT-R07
+  - SFT-R11
+  - SFT-R12
+  - SFT-R13
+  - SFT-R14
+  depends_on:
+  - T01
+  files: *id005
+  status: done
+T22:
+  title: Operador escaneia a LAN
+  story: NET-UC01
+  rules:
+  - NET-R01
+  - NET-R02
+  - NET-R03
+  - NET-R04
+  depends_on:
+  - T01
+  files: &id006
+  - backend/netscan.go
+  - frontend/src/components/Tools/NetworkScan.tsx
+  status: done
+T23:
+  title: Operador identifica um dispositivo encontrado
+  story: NET-UC02
+  rules:
+  - NET-R05
+  - NET-R06
+  - NET-R07
+  depends_on:
+  - T01
+  files: *id006
+  status: done
+T24:
+  title: Operador diagnostica um host
+  story: NET-UC03
+  rules:
+  - NET-R08
+  - NET-R09
+  - NET-R10
+  - NET-R11
+  - NET-R12
+  - NET-R13
+  - NET-R14
+  depends_on:
+  - T01
+  files: *id006
+  status: done
+T25:
+  title: Operador abre SSH ou SFTP a partir de porta descoberta
+  story: NET-UC04
+  rules:
+  - NET-R15
+  depends_on:
+  - T01
+  files: *id006
+  status: done
+T26:
+  title: Operador vê status do servidor no rodapé
+  story: SYS-UC01
+  rules:
+  - SYS-R01
+  - SYS-R12
+  depends_on:
+  - T01
+  files: &id007
+  - backend/sysinfo.go
+  - backend/flatpak.go
+  - backend/browser.go
+  - frontend/src/components/Tools/SystemInfo.tsx
+  status: done
+T27:
+  title: Operador abre System Info
+  story: SYS-UC02
+  rules:
+  - SYS-R02
+  - SYS-R03
+  - SYS-R04
+  - SYS-R05
+  - SYS-R06
+  - SYS-R07
+  depends_on:
+  - T01
+  files: *id007
+  status: done
+T28:
+  title: Operador usa shell do host dentro de Flatpak
+  story: SYS-UC03
+  rules:
+  - SYS-R08
+  - SYS-R09
+  - SYS-R10
+  - SYS-R11
+  depends_on:
+  - T01
+  files: *id007
+  status: done
+T29:
+  title: Operador abre um deep-link
+  story: UI-UC01
+  rules:
+  - UI-R01
+  - UI-R02
+  - UI-R08
+  - UI-R15
+  depends_on:
+  - T01
+  files: &id008
+  - frontend/src/App.tsx
+  - frontend/src/lib/boot.ts
+  - frontend/src/i18n/
+  - frontend/src/components/Toolbar.tsx
+  status: done
+T30:
+  title: Operador navega entre abas e evita duplicação
+  story: UI-UC02
+  rules:
+  - UI-R03
+  - UI-R04
+  - UI-R05
+  - UI-R06
+  - UI-R07
+  depends_on:
+  - T01
+  files: *id008
+  status: done
+T31:
+  title: Operador troca idioma
+  story: UI-UC03
+  rules:
+  - UI-R09
+  depends_on:
+  - T01
+  files: *id008
+  status: done
+T32:
+  title: Operador copia, cola e usa split view
+  story: UI-UC04
+  rules:
+  - UI-R12
+  - UI-R13
+  depends_on:
+  - T01
+  files: *id008
+  status: done
+T33:
+  title: Token expira durante o uso
+  story: UI-UC05
+  rules:
+  - UI-R10
+  - UI-R11
+  - UI-R14
+  depends_on:
+  - T01
+  files: *id008
+  status: done
+T34:
+  title: Operador gera binários multiplataforma
+  story: DIST-UC01
+  rules:
+  - DIST-R01
+  - DIST-R02
+  depends_on:
+  - T01
+  files: &id009
+  - scripts/
+  - packaging/
+  - .github/workflows/
+  - backend/main.go
+  status: done
+T35:
+  title: Operador instala o serviço Debian
+  story: DIST-UC02
+  rules:
+  - DIST-R03
+  - DIST-R04
+  - DIST-R05
+  - DIST-R06
+  - DIST-R07
+  depends_on:
+  - T01
+  files: *id009
+  status: done
+T36:
+  title: Operador gera o Flatpak
+  story: DIST-UC03
+  rules:
+  - DIST-R08
+  - DIST-R09
+  - DIST-R10
+  - DIST-R12
+  - DIST-R13
+  depends_on:
+  - T01
+  files: *id009
+  status: done
+T37:
+  title: Operador publica uma release por tag
+  story: DIST-UC04
+  rules:
+  - DIST-R11
+  - DIST-R15
+  depends_on:
+  - T01
+  files: *id009
+  status: done
+T38:
+  title: Operador roda o ambiente de desenvolvimento com backend e HMR
+  story: DIST-UC05
+  rules:
+  - DIST-R14
+  depends_on:
+  - T01
+  files: *id009
+  status: done

@@ -1,0 +1,76 @@
+domain: sistema
+prefix: SYS
+summary: Status do servidor, informações de hardware e integração com o host/Flatpak.
+entities:
+  StatusServidor:
+  - version
+  - bootId
+  - uptime
+  - platform
+  - hostname
+  - memory
+  InfoSistema:
+  - cpu
+  - memory
+  - board
+  - gpus
+  - storage
+  - os
+  ComandoHost:
+  - nome
+  - args
+  - ambiente
+states: 'na: estruturas de leitura sem ciclo de vida persistido'
+permissions:
+  operador:
+  - ver status
+  - ver hardware
+  - abrir shell host
+rules:
+  SYS-R01: /api/system/status retorna version, bootId, uptime, runtime Go, memória, platform e hostname.
+  SYS-R02: /api/system/info coleta dados conforme Linux, Windows ou macOS e retorna JSON único.
+  SYS-R03: Fallback garante CPU name como arquitetura e threads como NumCPU quando coleta falha.
+  SYS-R04: Linux usa lscpu, /proc, dmidecode, lspci, sysfs, nvidia-smi e df quando disponíveis.
+  SYS-R05: Memória informa total e, quando disponíveis, disponível, swap e slots SPD.
+  SYS-R06: Falha em comando opcional não derruba coleta; campos ficam ausentes ou vazios.
+  SYS-R07: Storage reporta device, mount, fs, sizeBytes e usedBytes, excluindo pseudo-filesystems.
+  SYS-R08: Dentro de Flatpak, hostCommand usa flatpak-spawn --host; fora dele executa direto.
+  SYS-R09: Local shell Flatpak passa --directory quando cwd existe e usa shell -l do host.
+  SYS-R10: Dentro de Flatpak, leituras sysfs podem refletir visão filtrada do sandbox.
+  SYS-R11: Servidor abre navegador automaticamente quando NO_OPEN não é 1.
+  SYS-R12: Cada boot gera bootId emitido em server-boot para invalidar caches do cliente.
+use_cases:
+  SYS-UC01:
+    priority: P2
+    story: Operador vê status do servidor no rodapé
+    rules:
+    - SYS-R01
+    - SYS-R12
+    acceptance:
+    - Given the server is running, when the footer refreshes, then version, bootId, uptime, platform, hostname and memory are available
+  SYS-UC02:
+    priority: P2
+    story: Operador abre System Info
+    rules:
+    - SYS-R02
+    - SYS-R03
+    - SYS-R04
+    - SYS-R05
+    - SYS-R06
+    - SYS-R07
+    acceptance:
+    - Given optional hardware commands are unavailable, when system info is collected, then collection still returns JSON with missing or empty fields
+  SYS-UC03:
+    priority: P3
+    story: Operador usa shell do host dentro de Flatpak
+    rules:
+    - SYS-R08
+    - SYS-R09
+    - SYS-R10
+    - SYS-R11
+    acceptance:
+    - Given the app runs inside Flatpak, when a host command or shell is needed, then it is executed through flatpak-spawn --host
+edge_cases:
+- dmidecode ou sysfs exigem root -> SYS-R06
+- GPU em Flatpak sem visão completa -> SYS-R10
+- flatpak-spawn indisponível ou sem permissão -> SYS-R08

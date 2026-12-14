@@ -324,7 +324,7 @@ func registerAuthRoutes(mux *http.ServeMux) {
 			jsonErr(w, 400, errString("invalid payload"))
 			return
 		}
-		if !verifyPassword(body.Password) {
+		if !verifyPassword(body.Password) { // AUT-R08
 			authRecordFail(r)
 			jsonErr(w, http.StatusUnauthorized, errString("incorrect password"))
 			return
@@ -348,7 +348,7 @@ func registerAuthRoutes(mux *http.ServeMux) {
 			jsonErr(w, 400, errString("invalid payload"))
 			return
 		}
-		if !verifyPassword(body.Current) {
+		if !verifyPassword(body.Current) { // AUT-R11
 			authRecordFail(r)
 			jsonErr(w, http.StatusUnauthorized, errString("incorrect password"))
 			return
