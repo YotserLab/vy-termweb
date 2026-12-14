@@ -1,0 +1,87 @@
+domain: tray
+prefix: TRA
+summary: Ícone de bandeja do binário com menu de ações em sessões gráficas desktop.
+entities:
+  TrayIcon:
+  - estado
+  - tooltip
+  - icone
+  MenuItem:
+  - id
+  - label
+  - acao
+  - habilitado
+states:
+  TrayIcon: ausente -> ativo -> encerrado | erro
+  MenuItem: habilitado -> acionado | desabilitado
+permissions:
+  operador:
+  - abrir painel
+  - copiar url
+  - abrir logs
+  - sair
+rules:
+  TRA-R01: 'Binário exibe tray icon apenas em sessão gráfica interativa: Linux exige DISPLAY ou WAYLAND_DISPLAY e session bus; Windows/macOS exigem processo interativo.'
+  TRA-R02: Sem sessão gráfica (headless, serviço ou SSH) o binário nem tenta tray e comportamento permanece idêntico ao atual; serviços systemd simplesmente não têm os envs gráficos.
+  TRA-R03: Menu do tray contém exatamente Abrir painel, Copiar URL com token, Abrir pasta de logs e Sair, nessa ordem.
+  TRA-R04: Abrir painel usa o mesmo mecanismo de openBrowser por plataforma, incluindo flatpak-spawn --host.
+  TRA-R05: Copiar URL com token copia http://localhost:PORT?token=<token> com token mintado pelo próprio servidor; sem auth copia a URL limpa.
+  TRA-R06: 'Clipboard usa ferramenta do ambiente: wl-copy/xclip/xsel no Linux, pbcopy no macOS e API Win32 no Windows; sem ferramenta o item fica desabilitado.'
+  TRA-R07: Abrir pasta de logs abre ~/.vy-termweb/logs no gerenciador de arquivos padrão da plataforma.
+  TRA-R08: Sair encerra o processo gracefulmente, destruindo sessões PTY/SSH antes do exit.
+  TRA-R09: Linux implementa StatusNotifierItem sobre D-Bus em Go puro com ícone PNG embutido, sem CGO.
+  TRA-R10: Windows usa Shell_NotifyIcon via x/sys/windows sem CGO; macOS usa NSStatusItem via CGO/objc.
+use_cases:
+  TRA-UC01:
+    priority: P1
+    story: Operador abre o painel pelo tray
+    rules:
+    - TRA-R01
+    - TRA-R03
+    - TRA-R04
+    acceptance:
+    - Given a graphical session with the server running, when the operator clicks Abrir painel, then the panel URL opens in the default browser
+  TRA-UC02:
+    priority: P1
+    story: Operador copia a URL autenticada pelo tray
+    rules:
+    - TRA-R05
+    - TRA-R06
+    acceptance:
+    - Given auth is enabled, when the operator clicks Copiar URL com token, then the clipboard receives the URL with a freshly minted token
+    - Given no clipboard tool is available, when the menu is built, then the copy item is disabled
+  TRA-UC03:
+    priority: P2
+    story: Operador abre a pasta de logs pelo tray
+    rules:
+    - TRA-R07
+    acceptance:
+    - Given the server is running, when the operator clicks Abrir pasta de logs, then ~/.vy-termweb/logs opens in the platform file manager
+  TRA-UC04:
+    priority: P1
+    story: Operador encerra o servidor pelo tray
+    rules:
+    - TRA-R08
+    acceptance:
+    - Given active PTY or SSH sessions, when the operator clicks Sair, then sessions are destroyed before the process exits
+  TRA-UC05:
+    priority: P1
+    story: Binário headless roda sem tray
+    rules:
+    - TRA-R02
+    acceptance:
+    - Given no DISPLAY/WAYLAND_DISPLAY or no reachable session bus, when the binary starts, then no tray is attempted and behavior is unchanged
+  TRA-UC06:
+    priority: P2
+    story: Binário exibe tray nas três plataformas desktop
+    rules:
+    - TRA-R09
+    - TRA-R10
+    acceptance:
+    - Given a Linux desktop with a StatusNotifierWatcher, when the binary starts, then the icon registers over D-Bus without CGO
+    - Given macOS, when the binary starts, then the icon appears via NSStatusItem in the CGO-enabled darwin build
+edge_cases:
+- Session bus indisponível no Linux -> TRA-R01/TRA-R02 sem tray
+- wl-copy/xclip/xsel ausentes -> TRA-R06 item desabilitado
+- Auth desabilitado -> TRA-R05 copia URL limpa
+- Flatpak sandbox -> TRA-R04 via flatpak-spawn --host

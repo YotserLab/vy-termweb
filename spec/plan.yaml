@@ -17,6 +17,8 @@ decisions:
   D10: systemd .deb inicia como root e dropa para usuário porque o painel deve operar com privilégios do usuário final.
   D11: Flatpak usa flatpak-spawn --host porque uma ferramenta sysadmin precisa alcançar o host apesar do sandbox.
   D12: API HTTP é interna da SPA e socket.io é o contrato principal, então OpenAPI público fica fora de escopo.
+  D13: Tray usa implementação nativa por plataforma em Go puro onde possível (D-Bus SNI no Linux, Win32 no Windows) porque o pipeline de release depende de binários estáticos CGO_ENABLED=0.
+  D14: macOS é a única exceção de CGO porque NSStatusItem exige Objective-C; builds darwin passam a compilar em runner macOS nativo em vez de cross-compile.
 data_model:
   CredencialPainel:
   - 'origem: string env|arquivo'
@@ -191,6 +193,15 @@ data_model:
   - 'tag: string v*'
   - 'assets: lista caminhos'
   - 'estado: string enum'
+  TrayIcon:
+  - 'estado: string enum'
+  - 'tooltip: string'
+  - 'icone: PNG embutido bytes'
+  MenuItem:
+  - 'id: string'
+  - 'label: string'
+  - 'acao: string enum'
+  - 'habilitado: boolean'
 contracts:
   POST /api/auth/setup: setup inicial -> AUT-R02, AUT-R03, AUT-R04, AUT-R06
   POST /api/auth/login: login -> AUT-R06, AUT-R08, AUT-R09
@@ -225,6 +236,7 @@ contracts:
   screen /session/:id: aba terminal -> UI-R01, UI-R04
   screen /sftp/:id: aba SFTP -> UI-R01, UI-R04
   screen split/multiexec: split clipboard multiexec -> UI-R12, UI-R13
+  tray menu actions: ações do menu de bandeja -> TRA-R03, TRA-R04, TRA-R05, TRA-R06, TRA-R07, TRA-R08
 structure:
 - backend/
 - frontend/src/

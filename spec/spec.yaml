@@ -13,6 +13,7 @@ scope:
 - vault local de credenciais, sessões, grupos e macros
 - interface com abas, rotas, i18n, split view e calculadora
 - build standalone, pacote Debian, Flatpak e release por tag
+- tray icon do binário com menu de ações em sessões gráficas desktop
 out_of_scope:
 - contas multiusuário e papéis distintos
 - verificação de host key SSH no comportamento atual
@@ -30,6 +31,9 @@ out_of_scope:
 - recuperação self-service da senha do painel
 - MFA ou tokens de API separados
 - backup ou retenção automática de dados locais
+- ícone de tray dinâmico de estado e notificações desktop
+- autostart-on-login gerenciado pelo tray
+- minimize-to-tray de janela nativa
 domains:
 - acesso
 - sessoes
@@ -40,6 +44,7 @@ domains:
 - sistema
 - interface
 - distribuicao
+- tray
 non_functional:
   NF01: Backend serve API, socket e SPA embutida em um único binário Go sem serviço externo obrigatório.
   NF02: Listener HTTP usa 0.0.0.0 e porta PORT ou 32230 por padrão.
@@ -61,6 +66,8 @@ assumptions:
   A01: Spec retroativa descreve comportamento observado em código, git, HANDOFF e LOGWORK em 2026-12-07.
   A02: Operador aceita o risco de um painel administrativo com acesso amplo ao host.
   A03: Host key SSH sem verificação é comportamento legado conhecido, não endosso de segurança.
+  A04: Detecção de sessão gráfica por env vars/session bus pode falhar; nesse caso o binário degrada para no-op seguro sem tray.
+  A05: Token no clipboard é exposição transitória aceita porque a cópia é ação explícita do operador.
 open_questions: []
 discarded_packs:
   audit: não há trilha de auditoria nem personas administrativas separadas

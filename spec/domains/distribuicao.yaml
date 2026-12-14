@@ -33,7 +33,7 @@ permissions:
   - publicar release
   - rodar dev
 rules:
-  DIST-R01: build-go.sh compila Linux/Darwin/Windows amd64+arm64 com CGO_ENABLED=0 e SHA256SUMS.
+  DIST-R01: build-go.sh compila os alvos com SHA256SUMS; Linux/Windows usam CGO_ENABLED=0 e darwin usa CGO em runner macOS por causa do tray.
   DIST-R02: Build sincroniza frontend/dist para backend/dist porque backend usa go:embed all:dist.
   DIST-R03: build-deb.sh suporta amd64/arm64 e extrai versão de appVersion em backend/main.go.
   DIST-R04: Pacote .deb instala binário, launcher, systemd unit e /etc/default/vy-termweb.
@@ -41,7 +41,7 @@ rules:
   DIST-R06: postinst preenche RUN_AS_USER com SUDO_USER ou uid 1000, chmod 600 e habilita serviço.
   DIST-R07: /etc/default/vy-termweb pode conter senha plaintext e deve permanecer legível só por root.
   DIST-R08: Flatpak usa app-id io.github.yotserlab.vytermweb e runtime org.freedesktop.Platform 25.08.
-  DIST-R09: Flatpak finish-args incluem network, filesystem host e org.freedesktop.Flatpak.
+  DIST-R09: Flatpak finish-args incluem network, filesystem host, org.freedesktop.Flatpak e socket session-bus para o StatusNotifierItem.
   DIST-R10: Build Flatpak fonte usa extensões node20/golang e build-args --share=network.
   DIST-R11: Release em tag v* compila binários/debs e reempacota linux-amd64 como Flatpak.
   DIST-R12: Manifest repack instala binário pré-compilado sem compilar dentro do sandbox.

@@ -484,3 +484,113 @@ T38:
   - T01
   files: *id009
   status: done
+T39:
+  title: Scaffolding do tray e detecção de sessão gráfica
+  story: TRA-UC05
+  rules:
+  - TRA-R01
+  - TRA-R02
+  depends_on:
+  - T01
+  files:
+  - backend/tray.go
+  - backend/main.go
+  status: done
+T40:
+  title: Menu do tray e ação Abrir painel
+  story: TRA-UC01
+  rules:
+  - TRA-R03
+  - TRA-R04
+  depends_on:
+  - T39
+  files:
+  - backend/tray_actions.go
+  - backend/browser.go
+  status: done
+T41:
+  title: Ação Copiar URL com token
+  story: TRA-UC02
+  rules:
+  - TRA-R05
+  - TRA-R06
+  depends_on:
+  - T40
+  files:
+  - backend/tray_actions.go
+  - backend/auth.go
+  status: done
+T42:
+  title: Ação Abrir pasta de logs
+  story: TRA-UC03
+  rules:
+  - TRA-R07
+  depends_on:
+  - T40
+  files:
+  - backend/tray_actions.go
+  status: done
+T43:
+  title: Ação Sair com shutdown graceful
+  story: TRA-UC04
+  rules:
+  - TRA-R08
+  depends_on:
+  - T40
+  files:
+  - backend/tray_actions.go
+  - backend/main.go
+  status: done
+T44:
+  title: 'Tray Linux: StatusNotifierItem via D-Bus em Go puro'
+  story: TRA-UC06
+  rules:
+  - TRA-R09
+  depends_on:
+  - T41
+  - T42
+  - T43
+  parallel: true
+  files:
+  - backend/tray_linux.go
+  - backend/tray_dbus.go
+  status: done
+T45:
+  title: 'Tray Windows: Shell_NotifyIcon via x/sys/windows'
+  story: TRA-UC06
+  rules:
+  - TRA-R10
+  depends_on:
+  - T41
+  - T42
+  - T43
+  parallel: true
+  files:
+  - backend/tray_windows.go
+  status: todo
+T46:
+  title: 'Tray macOS: NSStatusItem via CGO/objc'
+  story: TRA-UC06
+  rules:
+  - TRA-R10
+  depends_on:
+  - T41
+  - T42
+  - T43
+  parallel: true
+  files:
+  - backend/tray_darwin.go
+  status: todo
+T47:
+  title: 'Packaging do tray: darwin em runner macOS e session-bus no Flatpak'
+  rules:
+  - DIST-R01
+  - DIST-R09
+  depends_on:
+  - T40
+  parallel: true
+  files:
+  - scripts/build-go.sh
+  - packaging/flatpak/io.github.yotserlab.vytermweb.yml
+  - .github/workflows/release.yml
+  status: done

@@ -1,0 +1,35 @@
+feature: 001-tray-icon
+status: approved
+summary: Tray icon com menu (abrir painel, copiar URL com token, abrir logs, sair) para o binário em sessões gráficas Linux, Windows e macOS.
+adds:
+- TRA-R01
+- TRA-R02
+- TRA-R03
+- TRA-R04
+- TRA-R05
+- TRA-R06
+- TRA-R07
+- TRA-R08
+- TRA-R09
+- TRA-R10
+changes:
+- DIST-R01
+- DIST-R09
+removes: []
+use_cases:
+- TRA-UC01
+- TRA-UC02
+- TRA-UC03
+- TRA-UC04
+- TRA-UC05
+- TRA-UC06
+tasks:
+- T39
+- T40
+- T41
+- T42
+- T43
+- T44
+- T45
+- T46
+- T47

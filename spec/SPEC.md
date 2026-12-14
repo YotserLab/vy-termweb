@@ -4,9 +4,9 @@
 
 **Users:** operador: Administrador local autenticado que usa o painel
 
-**Scope:** autenticação de painel por senha mestra; terminais SSH e shell local com retomada; túneis SSH locais, remotos e SOCKS5; SFTP com operações de arquivo e edição remota; gerenciador e editor de arquivos locais; scanner de rede e ferramentas de diagnóstico; informações de hardware, sistema e status do servidor; vault local de credenciais, sessões, grupos e macros; interface com abas, rotas, i18n, split view e calculadora; build standalone, pacote Debian, Flatpak e release por tag
+**Scope:** autenticação de painel por senha mestra; terminais SSH e shell local com retomada; túneis SSH locais, remotos e SOCKS5; SFTP com operações de arquivo e edição remota; gerenciador e editor de arquivos locais; scanner de rede e ferramentas de diagnóstico; informações de hardware, sistema e status do servidor; vault local de credenciais, sessões, grupos e macros; interface com abas, rotas, i18n, split view e calculadora; build standalone, pacote Debian, Flatpak e release por tag; tray icon do binário com menu de ações em sessões gráficas desktop
 
-**Out of scope:** contas multiusuário e papéis distintos; verificação de host key SSH no comportamento atual; protocolo FTP; X11 forwarding; sincronização em nuvem ou backend multi-dispositivo; upload local no mini painel lateral; arrastar e soltar para escolher split view; varredura de malware ou validação semântica de arquivos; API pública versionada ou documentação OpenAPI; tradução completa de todos os modais e ferramentas internas; tipos de sessão Telnet, RDP, VNC, FTP, Mosh e Browser declarados no modelo, mas sem implementação real; autenticação SSH via ssh-agent; responsividade mobile e conformidade formal WCAG; recuperação self-service da senha do painel; MFA ou tokens de API separados; backup ou retenção automática de dados locais
+**Out of scope:** contas multiusuário e papéis distintos; verificação de host key SSH no comportamento atual; protocolo FTP; X11 forwarding; sincronização em nuvem ou backend multi-dispositivo; upload local no mini painel lateral; arrastar e soltar para escolher split view; varredura de malware ou validação semântica de arquivos; API pública versionada ou documentação OpenAPI; tradução completa de todos os modais e ferramentas internas; tipos de sessão Telnet, RDP, VNC, FTP, Mosh e Browser declarados no modelo, mas sem implementação real; autenticação SSH via ssh-agent; responsividade mobile e conformidade formal WCAG; recuperação self-service da senha do painel; MFA ou tokens de API separados; backup ou retenção automática de dados locais; ícone de tray dinâmico de estado e notificações desktop; autostart-on-login gerenciado pelo tray; minimize-to-tray de janela nativa
 
 ## acesso (AUT) - Autenticação e autorização do painel web.
 - **CredencialPainel**: origem, hash, salt, iteracoes, caminho, modo
@@ -297,7 +297,7 @@
 - **Release**: tag, assets, estado
 - States Release: commit -> tag -> build -> publicada | falha
 - States PacoteDeb: buildado -> instalado -> habilitado | removido
-- `DIST-R01` build-go.sh compila Linux/Darwin/Windows amd64+arm64 com CGO_ENABLED=0 e SHA256SUMS.
+- `DIST-R01` build-go.sh compila os alvos com SHA256SUMS; Linux/Windows usam CGO_ENABLED=0 e darwin usa CGO em runner macOS por causa do tray.
 - `DIST-R02` Build sincroniza frontend/dist para backend/dist porque backend usa go:embed all:dist.
 - `DIST-R03` build-deb.sh suporta amd64/arm64 e extrai versão de appVersion em backend/main.go.
 - `DIST-R04` Pacote .deb instala binário, launcher, systemd unit e /etc/default/vy-termweb.
@@ -305,7 +305,7 @@
 - `DIST-R06` postinst preenche RUN_AS_USER com SUDO_USER ou uid 1000, chmod 600 e habilita serviço.
 - `DIST-R07` /etc/default/vy-termweb pode conter senha plaintext e deve permanecer legível só por root.
 - `DIST-R08` Flatpak usa app-id io.github.yotserlab.vytermweb e runtime org.freedesktop.Platform 25.08.
-- `DIST-R09` Flatpak finish-args incluem network, filesystem host e org.freedesktop.Flatpak.
+- `DIST-R09` Flatpak finish-args incluem network, filesystem host, org.freedesktop.Flatpak e socket session-bus para o StatusNotifierItem.
 - `DIST-R10` Build Flatpak fonte usa extensões node20/golang e build-args --share=network.
 - `DIST-R11` Release em tag v* compila binários/debs e reempacota linux-amd64 como Flatpak.
 - `DIST-R12` Manifest repack instala binário pré-compilado sem compilar dentro do sandbox.
@@ -325,6 +325,38 @@
   - Given flatpak-builder or the fallback builder is available, when build-flatpak.sh runs, then a bundle using the documented host permissions is produced
 - `DIST-UC04` [P3] Operador publica uma release por tag (DIST-R11, DIST-R15)
   - Given a v* tag and successful build jobs, when the release workflow finishes, then binaries, checksums, debs and the Flatpak bundle are published
+
+## tray (TRA) - Ícone de bandeja do binário com menu de ações em sessões gráficas desktop.
+- **TrayIcon**: estado, tooltip, icone
+- **MenuItem**: id, label, acao, habilitado
+- States TrayIcon: ausente -> ativo -> encerrado | erro
+- States MenuItem: habilitado -> acionado | desabilitado
+- `TRA-R01` Binário exibe tray icon apenas em sessão gráfica interativa: Linux exige DISPLAY ou WAYLAND_DISPLAY e session bus; Windows/macOS exigem processo interativo.
+- `TRA-R02` Headless ou serviço systemd: binário nem tenta tray e comportamento permanece idêntico ao atual.
+- `TRA-R03` Menu do tray contém exatamente Abrir painel, Copiar URL com token, Abrir pasta de logs e Sair, nessa ordem.
+- `TRA-R04` Abrir painel usa o mesmo mecanismo de openBrowser por plataforma, incluindo flatpak-spawn --host.
+- `TRA-R05` Copiar URL com token copia http://localhost:PORT?token=<token> com token mintado pelo próprio servidor; sem auth copia a URL limpa.
+- `TRA-R06` Clipboard usa ferramenta do ambiente: wl-copy/xclip/xsel no Linux, pbcopy no macOS e API Win32 no Windows; sem ferramenta o item fica desabilitado.
+- `TRA-R07` Abrir pasta de logs abre ~/.vy-termweb/logs no gerenciador de arquivos padrão da plataforma.
+- `TRA-R08` Sair encerra o processo gracefulmente, destruindo sessões PTY/SSH antes do exit.
+- `TRA-R09` Linux implementa StatusNotifierItem sobre D-Bus em Go puro com ícone PNG embutido, sem CGO.
+- `TRA-R10` Windows usa Shell_NotifyIcon via x/sys/windows sem CGO; macOS usa NSStatusItem via CGO/objc.
+
+**Stories:**
+- `TRA-UC01` [P1] Operador abre o painel pelo tray (TRA-R01, TRA-R03, TRA-R04)
+  - Given a graphical session with the server running, when the operator clicks Abrir painel, then the panel URL opens in the default browser
+- `TRA-UC02` [P1] Operador copia a URL autenticada pelo tray (TRA-R05, TRA-R06)
+  - Given auth is enabled, when the operator clicks Copiar URL com token, then the clipboard receives the URL with a freshly minted token
+  - Given no clipboard tool is available, when the menu is built, then the copy item is disabled
+- `TRA-UC04` [P1] Operador encerra o servidor pelo tray (TRA-R08)
+  - Given active PTY or SSH sessions, when the operator clicks Sair, then sessions are destroyed before the process exits
+- `TRA-UC05` [P1] Binário headless roda sem tray (TRA-R02)
+  - Given no DISPLAY/WAYLAND_DISPLAY or a systemd service context, when the binary starts, then no tray is attempted and behavior is unchanged
+- `TRA-UC03` [P2] Operador abre a pasta de logs pelo tray (TRA-R07)
+  - Given the server is running, when the operator clicks Abrir pasta de logs, then ~/.vy-termweb/logs opens in the platform file manager
+- `TRA-UC06` [P2] Binário exibe tray nas três plataformas desktop (TRA-R09, TRA-R10)
+  - Given a Linux desktop with a StatusNotifierWatcher, when the binary starts, then the icon registers over D-Bus without CGO
+  - Given macOS, when the binary starts, then the icon appears via NSStatusItem in the CGO-enabled darwin build
 
 ## Non-functional
 - `NF01` Backend serve API, socket e SPA embutida em um único binário Go sem serviço externo obrigatório.
@@ -348,6 +380,8 @@
 - `A01` Spec retroativa descreve comportamento observado em código, git, HANDOFF e LOGWORK em 2026-12-07.
 - `A02` Operador aceita o risco de um painel administrativo com acesso amplo ao host.
 - `A03` Host key SSH sem verificação é comportamento legado conhecido, não endosso de segurança.
+- `A04` Detecção de sessão gráfica por env vars/session bus pode falhar; nesse caso o binário degrada para no-op seguro sem tray.
+- `A05` Token no clipboard é exposição transitória aceita porque a cópia é ação explícita do operador.
 
 ## Technical plan
 - **backend**: Go 1.27.1, net/http, socket.io v2, golang.org/x/crypto/ssh, pkg/sftp, creack/pty e conpty
@@ -367,6 +401,8 @@
 - `D10` systemd .deb inicia como root e dropa para usuário porque o painel deve operar com privilégios do usuário final.
 - `D11` Flatpak usa flatpak-spawn --host porque uma ferramenta sysadmin precisa alcançar o host apesar do sandbox.
 - `D12` API HTTP é interna da SPA e socket.io é o contrato principal, então OpenAPI público fica fora de escopo.
+- `D13` Tray usa implementação nativa por plataforma em Go puro onde possível (D-Bus SNI no Linux, Win32 no Windows) porque o pipeline de release depende de binários estáticos CGO_ENABLED=0.
+- `D14` macOS é a única exceção de CGO porque NSStatusItem exige Objective-C; builds darwin passam a compilar em runner macOS nativo em vez de cross-compile.
 
 ## Data model
 - **CredencialPainel**: origem: string env|arquivo, hash: bytes derivados, salt: bytes base64, iteracoes: inteiro positivo, caminho: string absoluto, modo: string permissões 0600
@@ -400,6 +436,8 @@
 - **PacoteDeb**: arch: string amd64|arm64, version: string, revision: string, service: string unit, defaults: string caminho
 - **Flatpak**: appId: string, runtime: string, finishArgs: lista strings, bundle: string caminho
 - **Release**: tag: string v*, assets: lista caminhos, estado: string enum
+- **TrayIcon**: estado: string enum, tooltip: string, icone: PNG embutido bytes
+- **MenuItem**: id: string, label: string, acao: string enum, habilitado: boolean
 
 ## Contracts
 - Contract `POST /api/auth/setup`: setup inicial -> AUT-R02, AUT-R03, AUT-R04, AUT-R06
@@ -435,6 +473,7 @@
 - Contract `screen /session/:id`: aba terminal -> UI-R01, UI-R04
 - Contract `screen /sftp/:id`: aba SFTP -> UI-R01, UI-R04
 - Contract `screen split/multiexec`: split clipboard multiexec -> UI-R12, UI-R13
+- Contract `tray menu actions`: ações do menu de bandeja -> TRA-R03, TRA-R04, TRA-R05, TRA-R06, TRA-R07, TRA-R08
 
 ## Tasks (dependency order; MVP = P1)
 - [x] `T01` Baseline técnica existente: backend Go, SPA React, Socket.IO, PTY, persistência local e decisões de plataforma (setup, -)
@@ -475,6 +514,18 @@
 - [x] `T36` Operador gera o Flatpak (DIST-UC03, P3) after T01
 - [x] `T37` Operador publica uma release por tag (DIST-UC04, P3) after T01
 - [x] `T38` Operador roda o ambiente de desenvolvimento com backend e HMR (DIST-UC05, P2) after T01
+- [ ] `T39` Scaffolding do tray e detecção de sessão gráfica (TRA-UC05, P1) **MVP** after T01
+- [ ] `T40` Menu do tray e ação Abrir painel (TRA-UC01, P1) **MVP** after T39
+- [ ] `T41` Ação Copiar URL com token (TRA-UC02, P1) **MVP** after T40
+- [ ] `T42` Ação Abrir pasta de logs (TRA-UC03, P2) after T40
+- [ ] `T43` Ação Sair com shutdown graceful (TRA-UC04, P1) **MVP** after T40
+- [ ] `T44` Tray Linux: StatusNotifierItem via D-Bus em Go puro (TRA-UC06, P2) [parallel] after T41, T42, T43
+- [ ] `T45` Tray Windows: Shell_NotifyIcon via x/sys/windows (TRA-UC06, P2) [parallel] after T41, T42, T43
+- [ ] `T46` Tray macOS: NSStatusItem via CGO/objc (TRA-UC06, P2) [parallel] after T41, T42, T43
+- [ ] `T47` Packaging do tray: darwin em runner macOS e session-bus no Flatpak (setup, -) [parallel] after T40
+
+## Changelog (features)
+- `001-tray-icon` [approved] Tray icon com menu (abrir painel, copiar URL com token, abrir logs, sair) para o binário em sessões gráficas Linux, Windows e macOS. (adds: TRA-R01, TRA-R02, TRA-R03, TRA-R04, TRA-R05, TRA-R06, TRA-R07, TRA-R08, TRA-R09, TRA-R10; changes: DIST-R01, DIST-R09)
 
 ---
 Gate status: OK
