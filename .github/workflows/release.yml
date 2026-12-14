@@ -38,6 +38,32 @@ jobs:
             dist-go/SHA256SUMS
             dist-deb/*.deb
 
+  darwin:
+    # DIST-R01: darwin binaries carry the native tray and must compile with
+    # CGO on a real macOS runner; linux/windows stay static on ubuntu.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: backend/go.sum
+      - run: pnpm install --frozen-lockfile
+      - run: ./scripts/build-go.sh darwin
+      # distinct name so it never collides with the ubuntu SHA256SUMS asset
+      - run: mv dist-go/SHA256SUMS dist-go/SHA256SUMS-darwin
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-go/vy-termweb-darwin-*
+            dist-go/SHA256SUMS-darwin
+
   flatpak:
     needs: binaries
     runs-on: ubuntu-latest

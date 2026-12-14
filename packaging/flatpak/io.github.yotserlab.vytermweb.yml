@@ -20,6 +20,9 @@ finish-args:
   # Lets the app use flatpak-spawn --host so "Local Shell" is a real host
   # shell and tools like ip/ffmpeg/lscpu act on the host, not the runtime.
   - --talk-name=org.freedesktop.Flatpak
+  # DIST-R09: lets the tray register as a StatusNotifierItem on the host
+  # session bus so the icon appears in the desktop panel.
+  - --socket=session-bus
 modules:
   - name: vy-termweb
     buildsystem: simple

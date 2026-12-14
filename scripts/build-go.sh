@@ -64,20 +64,44 @@ mkdir -p "$OUT_DIR"
 rm -f "$OUT_DIR/SHA256SUMS"
 
 cd "$GO_DIR"
+HOST_OS="$(go env GOOS)"
 for t in "${TARGETS[@]}"; do
   GOOS="${t%%/*}"
   GOARCH="${t##*/}"
   out="$OUT_DIR/$BINARY-$GOOS-$GOARCH"
   [ "$GOOS" = "windows" ] && out="$out.exe"
+  # DIST-R01: linux/windows stay static CGO_ENABLED=0; darwin needs CGO for
+  # the native tray (NSStatusItem) and can only build on a macOS runner —
+  # cross-compiling darwin+CGO from Linux is not supported.
+  if [ "$GOOS" = "darwin" ]; then
+    if [ "$HOST_OS" != "darwin" ]; then
+      echo "==> skipping $GOOS/$GOARCH — darwin builds require a macOS runner (tray CGO), see .github/workflows/release.yml"
+      continue
+    fi
+    echo "==> $GOOS/$GOARCH -> $(basename "$out") (CGO enabled: native tray)"
+    CGO_ENABLED=1 GOOS="$GOOS" GOARCH="$GOARCH" \
+      go build -trimpath -ldflags="-s -w" -o "$out" .
+    continue
+  fi
   echo "==> $GOOS/$GOARCH -> $(basename "$out")"
   CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" \
     go build -trimpath -ldflags="-s -w" -o "$out" .
 done
 
 # --- checksums ----------------------------------------------------------------
-(cd "$OUT_DIR" && sha256sum vy-termweb-* > SHA256SUMS 2>/dev/null || shasum -a 256 vy-termweb-* > SHA256SUMS)
+# darwin-only runs on Linux build nothing (skipped above) — there is nothing to sum.
+if compgen -G "$OUT_DIR/vy-termweb-*" > /dev/null; then
+  (cd "$OUT_DIR" && sha256sum vy-termweb-* > SHA256SUMS 2>/dev/null || shasum -a 256 vy-termweb-* > SHA256SUMS)
+else
+  echo "warning: no binaries were built — nothing to checksum" >&2
+fi
 
 echo
-echo "Built ${#TARGETS[@]} binary(ies) in $OUT_DIR:"
-ls -lh "$OUT_DIR"/vy-termweb-* | awk '{print "  " $NF " (" $5 ")"}'
-echo "  SHA256SUMS"
+built=("$OUT_DIR"/vy-termweb-*)
+if compgen -G "$OUT_DIR/vy-termweb-*" > /dev/null; then
+  echo "Built binaries in $OUT_DIR:"
+  ls -lh "$OUT_DIR"/vy-termweb-* | awk '{print "  " $NF " (" $5 ")"}'
+  echo "  SHA256SUMS"
+else
+  echo "No binaries built (all targets skipped on this host)."
+fi

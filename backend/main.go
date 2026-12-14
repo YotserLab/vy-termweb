@@ -79,6 +79,7 @@ func main() {
 	if os.Getenv("NO_OPEN") != "1" {
 		go openBrowser(url)
 	}
+	go startTray(port)
 	log.Fatal(http.ListenAndServe("0.0.0.0:"+port, accessLog(authGate(mux))))
 }
 
